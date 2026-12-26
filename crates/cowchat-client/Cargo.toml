@@ -27,3 +27,8 @@ futures-util = "0.3"
 # Pin the rustls crypto provider to ring (matches the rest of the project and
 # avoids the aws-lc-rs C dependency). The provider is installed in connect_ws.
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+
+# A machine that reaches the internet through a proxy of its own names that
+# proxy's certificates in SSL_CERT_FILE, which this reads.
+[target.'cfg(target_os = "linux")'.dependencies]
+tokio-tungstenite = { version = "0.26", features = ["rustls-tls-native-roots"] }
