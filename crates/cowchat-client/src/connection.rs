@@ -1572,9 +1572,14 @@ impl CowchatClient {
         // ring (idempotent; errors if already set, which we ignore).
         let _ = rustls::crypto::ring::default_provider().install_default();
 
-        let (ws, _resp) = tokio_tungstenite::connect_async(url)
-            .await
-            .map_err(|e| ClientError::Ws(e.to_string()))?;
+        let opened = match crate::proxy::for_url(url, |name| std::env::var(name).ok()) {
+            Some(proxy) => {
+                let stream = proxy.connect().await?;
+                tokio_tungstenite::client_async_tls(url, stream).await
+            }
+            None => tokio_tungstenite::connect_async(url).await,
+        };
+        let (ws, _resp) = opened.map_err(|e| ClientError::Ws(e.to_string()))?;
         let (mut sink, mut stream) = ws.split();
 
         let (write_tx, mut write_rx) = mpsc::channel::<Frame>(256);
